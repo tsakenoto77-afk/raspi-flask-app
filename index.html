@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>食品消費期限管理システム</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f4f4f4; }
+        h1, h2 { color: #333; }
+        
+        /* 新規登録フォームのスタイル */
+        .add-form { 
+            margin-bottom: 30px; 
+            padding: 15px; 
+            background-color: #e8f8f5; 
+            border-radius: 8px; 
+            border-left: 5px solid #1abc9c; 
+        }
+        .add-form input, .add-form button { 
+            padding: 8px; 
+            margin-right: 10px; 
+            border: 1px solid #ccc; 
+            border-radius: 4px;
+        }
+        .add-form button { 
+            background-color: #1abc9c; 
+            color: white; 
+            border: none; 
+            cursor: pointer; 
+        }
+
+        /* 検索フォームのスタイル */
+        .search-form { margin-bottom: 20px; }
+        .search-form input, .search-form button { 
+            padding: 8px; 
+            border: 1px solid #ccc; 
+            border-radius: 4px; 
+        }
+        .search-form button { 
+            background-color: #3498db; 
+            color: white; 
+            border: none; 
+            cursor: pointer; 
+        }
+
+        /* テーブルのスタイル */
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background-color: white; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #ecf0f1; color: #333; }
+        tr:hover { background-color: #f5f5f5; }
+        .days-left { font-weight: bold; }
+        
+        /* 期限切れ・間近のハイライト */
+        .expired { background-color: #f8d7da; color: #721c24; } /* 期限切れ (赤系) */
+        .warning { background-color: #fff3cd; color: #856404; } /* 3日以内 (黄系) */
+
+        /* 削除ボタンのスタイル */
+        .delete-form { display: inline; }
+        .delete-button { 
+            background-color: #e74c3c; 
+            color: white; 
+            border: none; 
+            padding: 5px 10px; 
+            border-radius: 4px; 
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <h1>食品消費期限管理</h1>
+
+    <div class="add-form">
+        <h2>➕ 新規食品登録</h2>
+        <form method="POST" action="/">
+            <input type="text" name="name" placeholder="食品名 (必須)" required>
+            <input type="number" name="quantity" placeholder="数量 (任意)" min="1" value="1">
+            <input type="date" name="expiry_date" required>
+            <button type="submit">登録</button>
+        </form>
+    </div>
+    
+    <div class="search-form">
+        <h2>検索</h2>
+        <form method="POST" action="/">
+            <input type="text" name="search_term" placeholder="食品名、ID、または日付で検索" value="{{ search_term if search_term else '' }}">
+            <button type="submit">検索</button>
+            <a href="{{ url_for('index') }}"><button type="button">リセット</button></a>
+        </form>
+    </div>
+    
+    <h2>食品一覧</h2>
+    {% if foods %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>食品名</th>
+                    <th>数量</th>
+                    <th>消費期限</th>
+                    <th>残り日数</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for food in foods %}
+                    {% set row_class = "" %}
+                    {% if food.days_left < 0 %}
+                        {% set row_class = "expired" %}
+                    {% elif food.days_left <= 3 %}
+                        {% set row_class = "warning" %}
+                    {% endif %}
+                    
+                    <tr class="{{ row_class }}">
+                        <td>{{ food.id }}</td>
+                        <td>{{ food.name }}</td>
+                        <td>{{ food.quantity }}</td>
+                        <td>{{ food.expiry_date }}</td>
+                        <td class="days-left">
+                            {% if food.days_left < 0 %}
+                                期限切れ ({{ food.days_left | abs }}日前)
+                            {% elif food.days_left == 0 %}
+                                🔥 今日まで
+                            {% else %}
+                                {{ food.days_left }}日
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form class="delete-form" method="POST" action="{{ url_for('delete', food_id=food.id) }}">
+                                <button type="submit" class="delete-button" onclick="return confirm('本当にID:{{ food.id }} ({{ food.name }}) を削除しますか？');">削除</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>登録されている食品はありません。または、検索条件に一致する食品は見つかりませんでした。</p>
+    {% endif %}
+
+</body>
+</html>
